@@ -1,3 +1,4 @@
+import { HTTP_STATUS } from "../../shared/http-status.js";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { test } from "node:test";
@@ -26,8 +27,8 @@ test("restaurant and menu lists paginate, sort, scope totals and reject injectio
       "/restaurants/1/menu?sortBy=price%3BDROP%20TABLE%20menu_items",
       "/restaurants/1/menu?order=asc%3BDELETE", "/restaurants/1/menu?size[value]=1",
       "/restaurants/1/menu?unexpected=true",
-    ]) assert.equal((await fetch(base + path)).status, 400, path);
-    assert.equal((await fetch(`${base}/restaurants/999/menu`)).status, 404);
+    ]) assert.equal((await fetch(base + path)).status, HTTP_STATUS.BAD_REQUEST, path);
+    assert.equal((await fetch(`${base}/restaurants/999/menu`)).status, HTTP_STATUS.NOT_FOUND);
     // Equal sort values still use ID to separate pages deterministically.
     db.prepare("UPDATE restaurants SET name = ?").run("Same name");
     const ids = [];

@@ -1,3 +1,4 @@
+import { HTTP_STATUS } from "../../shared/http-status.js";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { test } from "node:test";
@@ -60,17 +61,17 @@ test("HTTP endpoints paginate and return 400 for invalid or malicious queries", 
     if (!address || typeof address === "string") throw new Error("Expected TCP address");
     const base = `http://127.0.0.1:${address.port}/api`;
     const response = await fetch(`${base}/customers?page=2&size=1&sortBy=name&order=desc`);
-    assert.equal(response.status, 200);
+    assert.equal(response.status, HTTP_STATUS.OK);
     assert.equal(customerPageSchema.parse(await response.json()).items[0]?.name, "Bob");
     const drivers = await fetch(`${base}/drivers?size=1`);
-    assert.equal(drivers.status, 200);
+    assert.equal(drivers.status, HTTP_STATUS.OK);
     const snapshot = await fetch(`${base}/db?size=1`);
     assert.ok(databaseSnapshotSchema.parse(await snapshot.json()).tables.every(table => table.rows.length <= 1));
     for (const path of [
       "/customers?size=101", "/customers?size=1&size=2", "/drivers?size[value]=1",
       "/customers?sortBy=name%3BDROP%20TABLE%20customers", "/drivers?order=desc%3BDELETE",
       "/db?size=-1", "/db?sortBy=name",
-    ]) assert.equal((await fetch(base + path)).status, 400, path);
+    ]) assert.equal((await fetch(base + path)).status, HTTP_STATUS.BAD_REQUEST, path);
     assert.equal(customerPageSchema.parse(await (await fetch(`${base}/customers`)).json()).pagination.total, 3);
   } finally {
     await new Promise<void>(resolve => server.close(() => resolve()));

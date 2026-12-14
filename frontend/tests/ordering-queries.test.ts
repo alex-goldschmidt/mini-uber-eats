@@ -1,3 +1,4 @@
+import { HTTP_STATUS } from "../../shared/http-status.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { QueryObserver } from "@tanstack/react-query";
@@ -65,7 +66,7 @@ test("placement sends only identifiers and quantities and does not automatically
   const client = createQueryClient();
   try {
     assert.deepEqual(await client.getMutationCache().build(client, placeOrderMutationOptions()).execute(body), { id: 5, total: 30 });
-    request.mock.mockImplementation(async () => new Response("Unavailable", { status: 503 }));
+    request.mock.mockImplementation(async () => new Response("Unavailable", { status: HTTP_STATUS.SERVICE_UNAVAILABLE }));
     await assert.rejects(client.getMutationCache().build(client, placeOrderMutationOptions()).execute(body));
     assert.equal(request.mock.callCount(), 2);
   } finally { client.clear(); }

@@ -1,3 +1,4 @@
+import { HTTP_STATUS } from "../../shared/http-status.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ZodError } from "zod";
@@ -31,11 +32,11 @@ test("queries deduplicate, cache, and separate pages, sorting and entities", asy
 });
 
 test("HTTP 400 and invalid response bodies fail without retries", async (t) => {
-  const request = t.mock.method(globalThis, "fetch", async () => Response.json({ error: "Invalid query parameters" }, { status: 400 }));
+  const request = t.mock.method(globalThis, "fetch", async () => Response.json({ error: "Invalid query parameters" }, { status: HTTP_STATUS.BAD_REQUEST }));
   const client = createQueryClient();
   try {
     await assert.rejects(client.fetchQuery(customersQueryOptions(parameters)), error =>
-      error instanceof ApiError && error.status === 400 && error.message === "Invalid query parameters");
+      error instanceof ApiError && error.status === HTTP_STATUS.BAD_REQUEST && error.message === "Invalid query parameters");
     assert.equal(request.mock.callCount(), 1);
     request.mock.mockImplementation(async () => Response.json({ items: "invalid" }));
     await assert.rejects(client.fetchQuery(customersQueryOptions(parameters)), ZodError);
@@ -44,11 +45,11 @@ test("HTTP 400 and invalid response bodies fail without retries", async (t) => {
 });
 
 test("temporary server failures retry with a bounded attempt count", async (t) => {
-  const request = t.mock.method(globalThis, "fetch", async () => new Response("Unavailable", { status: 503 }));
+  const request = t.mock.method(globalThis, "fetch", async () => new Response("Unavailable", { status: HTTP_STATUS.SERVICE_UNAVAILABLE }));
   const client = createQueryClient();
   try {
     await assert.rejects(client.fetchQuery({ ...customersQueryOptions(parameters), retryDelay: 0 }), error =>
-      error instanceof ApiError && error.status === 503);
+      error instanceof ApiError && error.status === HTTP_STATUS.SERVICE_UNAVAILABLE);
     assert.equal(request.mock.callCount(), 3);
   } finally { client.clear(); }
 });
@@ -102,7 +103,7 @@ test("balance mutation posts the configured amount and validates the updated cus
 
 test("balance mutations are not automatically retried after a failure", async (t) => {
   const { addCustomerBalanceOptions } = await import("../src/queries/useAddCustomerBalance");
-  const request = t.mock.method(globalThis, "fetch", async () => new Response("Unavailable", { status: 503 }));
+  const request = t.mock.method(globalThis, "fetch", async () => new Response("Unavailable", { status: HTTP_STATUS.SERVICE_UNAVAILABLE }));
   const client = createQueryClient();
   try {
     const mutation = client.getMutationCache().build(client, addCustomerBalanceOptions());

@@ -1,3 +1,4 @@
+import { HTTP_STATUS } from "../../shared/http-status.js";
 import type { ErrorRequestHandler } from "express";
 
 import { RequestValidationError } from "../validation/parse.js";
@@ -9,17 +10,17 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
     return;
   }
   if (error instanceof RequestValidationError) {
-    res.status(400).json({ error: error.message, issues: error.issues });
+    res.status(HTTP_STATUS.BAD_REQUEST).json({ error: error.message, issues: error.issues });
     return;
   }
-  if (error instanceof SyntaxError && "status" in error && error.status === 400) {
-    res.status(400).json({ error: "Invalid JSON body" });
+  if (error instanceof SyntaxError && "status" in error && error.status === HTTP_STATUS.BAD_REQUEST) {
+    res.status(HTTP_STATUS.BAD_REQUEST).json({ error: "Invalid JSON body" });
     return;
   }
   if (error instanceof InvalidInputError || error instanceof NotFoundError) {
-    res.status(error instanceof NotFoundError ? 404 : 400).json({ error: error.message });
+    res.status(error instanceof NotFoundError ? HTTP_STATUS.NOT_FOUND : HTTP_STATUS.BAD_REQUEST).json({ error: error.message });
     return;
   }
   console.error(error);
-  res.status(500).json({ error: "Internal server error" });
+  res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({ error: "Internal server error" });
 };

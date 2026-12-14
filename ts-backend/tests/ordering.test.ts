@@ -1,3 +1,4 @@
+import { HTTP_STATUS } from "../../shared/http-status.js";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { test } from "node:test";
@@ -26,7 +27,7 @@ test("ordering uses persisted fees, charges atomically, and rejects invalid cart
       body: JSON.stringify({ customerId: 1, restaurantId, items }),
     });
     const response = await submit([{ menuItemId: menu[0].id, quantity: 2 }]);
-    assert.equal(response.status, 201);
+    assert.equal(response.status, HTTP_STATUS.CREATED);
     const order = createdOrderSchema.parse(await response.json());
     const itemsCents = Math.round(menu[0].price * 100) * 2;
     assert.equal(order.total, (itemsCents + 500 + Math.round(itemsCents * 0.1225)) / 100);
@@ -39,7 +40,7 @@ test("ordering uses persisted fees, charges atomically, and rejects invalid cart
       [{ menuItemId: menu[0].id, quantity: 100 }],
       [{ menuItemId: menu[0].id, quantity: 1 }, { menuItemId: other[0].id, quantity: 1 }],
       [{ menuItemId: menu[0].id, quantity: 1 }, { menuItemId: menu[0].id, quantity: 1 }],
-    ]) assert.equal((await submit(items)).status, 400);
+    ]) assert.equal((await submit(items)).status, HTTP_STATUS.BAD_REQUEST);
     assert.deepEqual(db.prepare("SELECT COUNT(*) AS count FROM orders").get(), { count: 1 });
     assert.deepEqual(db.prepare("SELECT balance FROM customers WHERE id = 1").get(), { balance: (10000 - Math.round(order.total * 100)) / 100 });
   } finally {
@@ -57,17 +58,17 @@ test("ordering validation rejects malformed requests and missing entities withou
     if (!address || typeof address === "string") throw new Error("Expected TCP address");
     const base = `http://127.0.0.1:${address.port}/api`;
     for (const path of ["/restaurants/1e0/menu", "/restaurants/1.0/menu", "/customers/0/restaurants/1/fee"]) {
-      assert.equal((await fetch(base + path)).status, 400);
+      assert.equal((await fetch(base + path)).status, HTTP_STATUS.BAD_REQUEST);
     }
     for (const path of ["/restaurants/999/menu", "/customers/999/restaurants/1/fee", "/customers/1/restaurants/999/fee"]) {
-      assert.equal((await fetch(base + path)).status, 404);
+      assert.equal((await fetch(base + path)).status, HTTP_STATUS.NOT_FOUND);
     }
     const body = { customerId: 1, restaurantId: 1, items: [{ menuItemId: 1, quantity: 1 }] };
     for (const { request, status } of [
-      { request: { ...body, total: 0.01 }, status: 400 },
-      { request: { ...body, customerId: "1" }, status: 400 },
-      { request: { ...body, customerId: 999 }, status: 404 },
-      { request: { ...body, restaurantId: 999 }, status: 404 },
+      { request: { ...body, total: 0.01 }, status: HTTP_STATUS.BAD_REQUEST },
+      { request: { ...body, customerId: "1" }, status: HTTP_STATUS.BAD_REQUEST },
+      { request: { ...body, customerId: 999 }, status: HTTP_STATUS.NOT_FOUND },
+      { request: { ...body, restaurantId: 999 }, status: HTTP_STATUS.NOT_FOUND },
     ]) {
       // Cases retain unknown input shapes; the HTTP boundary must validate them.
       const response = await fetch(`${base}/orders`, {
@@ -77,7 +78,7 @@ test("ordering validation rejects malformed requests and missing entities withou
     }
     assert.equal((await fetch(`${base}/orders`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: "{",
-    })).status, 400);
+    })).status, HTTP_STATUS.BAD_REQUEST);
     assert.deepEqual(db.prepare("SELECT COUNT(*) AS count FROM orders").get(), { count: 0 });
     assert.deepEqual(db.prepare("SELECT balance FROM customers WHERE id = ?").get(1), { balance: 100 });
   } finally {
