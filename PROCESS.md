@@ -10,9 +10,10 @@ For each next change:
 4. Run relevant tests, backend typechecking, and the frontend build when applicable. Check negative cases as well as the successful flow. Inspect the diff and spot-check the UI for user-facing changes.
 5. Commit that behavior and its tests together, with a title describing the result. Leave unrelated changes out. Record material limitations in the description.
 
+Completed: ordering layer separation and request validation (`16e327d`), removal of database/test casts, paginated restaurant/menu reads, and individual ordering query hooks.
+
 Examples of upcoming commits, in dependency order:
 
-- `refactor: align ordering with backend layer boundaries`: move SQL and order logic out of routes, move schemas into models, remove remaining casts, paginate restaurant/menu lists, and split ordering query hooks.
 - `fix: make order placement safe to retry`: persist an idempotency key with a uniqueness constraint; repeated requests must return the original order without charging twice. Verify safe monetary bounds and transaction rollback.
 - `feat: show customer orders and history`: paginated, customer-scoped order lists/details, saved metadata, and multiple active orders.
 - `feat: let drivers accept one available order`: driver assignment and acceptance timestamp, available orders, transactional acceptance, and a database constraint preventing two active deliveries per driver.
@@ -22,6 +23,6 @@ Examples of upcoming commits, in dependency order:
 
 Before implementing post-acceptance cancellation, settle the README's ambiguous phrase "customer loses the fee": it also requires paying the restaurant and driver. Record the agreed refund rule and test it.
 
-Current evidence: backend typechecking, 8 backend tests, 7 frontend tests, and the production frontend build pass at the baseline. These checks do not establish completion of unimplemented flows, retry safety, or concurrent delivery transitions. Order placement currently exists in `ts-backend/routes/ordering.ts`; its layer separation, casts, and unpaginated reads need cleanup before treating it as the pattern for future features.
+Baseline evidence: backend typechecking, 8 backend tests, 7 frontend tests, and the production frontend build passed. After the layer and pagination work, 10 backend and 10 frontend tests pass, along with typechecking and the frontend build. These checks do not establish completion of unimplemented flows, retry safety, or concurrent delivery transitions. Order placement now lives in `ts-backend/services/order.service.ts`; `routes/ordering.ts` only registers paths, controllers delegate request checks to `validation/`, and restaurant/menu reads are paginated.
 
 Use the TypeScript backend for this implementation. The Python backend is retained as the original alternative and does not provide parity with the current frontend.

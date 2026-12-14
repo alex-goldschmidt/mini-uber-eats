@@ -3,7 +3,7 @@ import { once } from "node:events";
 import { test } from "node:test";
 import { createApp } from "../app.js";
 import { createDatabase } from "../database.js";
-import { restaurantListSchema, menuListSchema } from "../models/restaurant.js";
+import { restaurantPageSchema, menuPageSchema } from "../models/restaurant.js";
 import { createdOrderSchema } from "../models/order.js";
 import { customerRestaurantSchema } from "../models/customer-restaurant.js";
 
@@ -15,9 +15,9 @@ test("ordering uses persisted fees, charges atomically, and rejects invalid cart
     const address = server.address();
     if (!address || typeof address === "string") throw new Error("Expected TCP address");
     const base = `http://127.0.0.1:${address.port}/api`;
-    const restaurants = restaurantListSchema.parse(await (await fetch(`${base}/restaurants`)).json());
+    const restaurants = restaurantPageSchema.parse(await (await fetch(`${base}/restaurants`)).json()).items;
     const restaurantId = restaurants[0].id;
-    const menu = menuListSchema.parse(await (await fetch(`${base}/restaurants/${restaurantId}/menu`)).json());
+    const menu = menuPageSchema.parse(await (await fetch(`${base}/restaurants/${restaurantId}/menu`)).json()).items;
     db.prepare("INSERT INTO customer_restaurants (key, feePercentage) VALUES (?, ?)").run(`1:${restaurantId}`, 12.25);
     const fee = customerRestaurantSchema.parse(await (await fetch(`${base}/customers/1/restaurants/${restaurantId}/fee`)).json());
     assert.equal(fee.feePercentage, 12.25);
@@ -33,7 +33,7 @@ test("ordering uses persisted fees, charges atomically, and rejects invalid cart
     assert.deepEqual(db.prepare("SELECT balance FROM customers WHERE id = 1").get(), { balance: (10000 - Math.round(order.total * 100)) / 100 });
     assert.deepEqual(db.prepare("SELECT status FROM orders WHERE id = ?").get(order.id), { status: "placed" });
     assert.deepEqual(db.prepare("SELECT quantity FROM order_items WHERE orderId = ?").get(order.id), { quantity: 2 });
-    const other = menuListSchema.parse(await (await fetch(`${base}/restaurants/${restaurants[1].id}/menu`)).json());
+    const other = menuPageSchema.parse(await (await fetch(`${base}/restaurants/${restaurants[1].id}/menu`)).json()).items;
     for (const items of [
       [], [{ menuItemId: menu[0].id, quantity: 0 }],
       [{ menuItemId: menu[0].id, quantity: 100 }],

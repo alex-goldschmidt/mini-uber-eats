@@ -52,3 +52,7 @@ Do not use type assertions/casts. The only permitted exception is a `keyof typeo
 ## Ordering data flow
 
 `routes/ordering.ts` registers paths → the controller invokes `validation/ordering.ts` → the service executes business rules and parameterized SQL → the controller sends the validated public result. `models/order.ts` and `models/restaurant.ts` define public schemas. `services/order.service.ts` owns the placement transaction: load trusted prices, verify item ownership, calculate amounts, persist snapshots, and deduct the customer balance. Errors pass through `wrapController` to shared middleware.
+
+## Restaurant and menu pagination
+
+`GET /api/restaurants` accepts `page`, `size`, `order`, and `sortBy=id|name` (default `name`). `GET /api/restaurants/:restaurantId/menu` accepts the same parameters with `sortBy=id|name|price` (default `id`). Both return `{ items, pagination: { page, size, total, totalPages } }`. Defaults are page 1, size 20, ascending; maximum size is 100. Sorting has an ID tie breaker. Menu totals are scoped to the restaurant; an unknown restaurant returns 404. All request checks run through `validation/ordering.ts`.

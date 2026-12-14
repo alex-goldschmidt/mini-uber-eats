@@ -18,3 +18,5 @@ For future write endpoints, add a dedicated `useMutation` hook that calls `apiRe
 References: [TanStack paginated queries](https://tanstack.com/query/latest/docs/framework/react/guides/paginated-queries) and [query cancellation](https://tanstack.com/query/latest/docs/framework/react/guides/query-cancellation).
 
 Name future read hooks `useGetRestaurantList`, `useGetRestaurantMenu`, etc. Keep reusable UI such as a balance button in `components/`, compose it in `pages/`, and put its backend query or mutation hook in `queries/`.
+
+Ordering uses individual `useGetRestaurantList`, `useGetRestaurantMenu`, `useGetDeliveryFee`, and `usePlaceOrder` hooks. Public ordering schemas live in `src/api/ordering-models.ts`. Restaurant and menu lists are paginated; query keys include page, size, sorting, and restaurant ID where applicable. Same-restaurant page transitions keep previous rows visible; switching restaurants clears those placeholder rows. `CustomerOrdering` composes the shared `Pagination` component and the ordering hooks.

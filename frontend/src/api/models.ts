@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const paginationSchema = z.object({
+export const paginationSchema = z.object({
   page: z.number().int().positive(),
   size: z.number().int().positive(),
   total: z.number().int().nonnegative(),
