@@ -1,6 +1,6 @@
 import Database from "better-sqlite3";
 import { fileURLToPath } from "node:url";
-import { countRowSchema } from "./entities/metadata.js";
+import { countRowSchema, namedRowsSchema } from "./entities/metadata.js";
 import { schema } from "./entities/schema.js";
 
 const defaultPath = fileURLToPath(new URL("./data.db", import.meta.url));
@@ -15,7 +15,7 @@ export function createDatabase(filename = defaultPath): Database.Database {
       restaurants: { name: "TEXT NOT NULL DEFAULT ''", balance: "REAL NOT NULL DEFAULT 0" },
       menu_items: { restaurantId: "INTEGER REFERENCES restaurants(id)", name: "TEXT NOT NULL DEFAULT ''", price: "REAL NOT NULL DEFAULT 0 CHECK (price >= 0)" },
     })) {
-      const existing = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+      const existing = namedRowsSchema.parse(db.prepare("SELECT name FROM pragma_table_info(?)").all(table));
       for (const [column, definition] of Object.entries(columns)) {
         if (!existing.some(entry => entry.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
       }

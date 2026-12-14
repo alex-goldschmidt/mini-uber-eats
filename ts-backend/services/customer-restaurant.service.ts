@@ -1,3 +1,5 @@
+import { NotFoundError } from "../errors.js";
+import { requireRestaurant } from "./restaurant.service.js";
 import type Database from "better-sqlite3";
 import {
   customerRestaurantPairSchema,
@@ -23,4 +25,12 @@ export function getOrCreateCustomerRestaurantFee(
       "SELECT key, feePercentage FROM customer_restaurants WHERE key = ?",
     ).get(key));
   })();
+}
+
+export function getCustomerRestaurantFee(db: Database.Database, customerId: number, restaurantId: number): CustomerRestaurant {
+  if (db.prepare("SELECT id FROM customers WHERE id = ?").get(customerId) === undefined) {
+    throw new NotFoundError("Customer not found");
+  }
+  requireRestaurant(db, restaurantId);
+  return getOrCreateCustomerRestaurantFee(db, customerId, restaurantId);
 }

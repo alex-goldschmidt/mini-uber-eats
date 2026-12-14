@@ -1,6 +1,6 @@
 import type { ErrorRequestHandler } from "express";
 
-import { QueryValidationError } from "./parse-query.js";
+import { RequestValidationError } from "../validation/parse.js";
 import { InvalidInputError, NotFoundError } from "../errors.js";
 
 export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
@@ -8,8 +8,12 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
     next(error);
     return;
   }
-  if (error instanceof QueryValidationError) {
+  if (error instanceof RequestValidationError) {
     res.status(400).json({ error: error.message, issues: error.issues });
+    return;
+  }
+  if (error instanceof SyntaxError && "status" in error && error.status === 400) {
+    res.status(400).json({ error: "Invalid JSON body" });
     return;
   }
   if (error instanceof InvalidInputError || error instanceof NotFoundError) {

@@ -6,6 +6,7 @@ Requests flow through routes → controllers → services → SQLite.
 
 - `routes/`: HTTP paths and controller registration.
 - `controllers/`: HTTP request/response handling. Wrap every method with `wrapController` so thrown errors and rejected promises reach Express error middleware.
+- `validation/`: request parameter, query, and body checks. Controllers call these functions; validation failures reach shared error middleware as HTTP 400. Database existence, item ownership, funds, and transaction rules stay in services.
 - `services/`: application logic, database queries, and mapping database rows to public models.
 - `entities/`: raw SQLite table definitions and database row types.
 - `models/`: public Zod schemas and types inferred from those schemas.
@@ -47,3 +48,7 @@ Do not use type assertions/casts. The only permitted exception is a `keyof typeo
 ## Add customer balance
 
 `POST /api/customers/:id/balance` accepts `{ "amount": 10 }` and returns the updated customer. Amounts must be positive numeric monetary values with at most two decimal places. The update computes in integer cents inside a transaction before saving to the existing balance column. Invalid requests return 400; missing customers return 404.
+
+## Ordering data flow
+
+`routes/ordering.ts` registers paths → the controller invokes `validation/ordering.ts` → the service executes business rules and parameterized SQL → the controller sends the validated public result. `models/order.ts` and `models/restaurant.ts` define public schemas. `services/order.service.ts` owns the placement transaction: load trusted prices, verify item ownership, calculate amounts, persist snapshots, and deduct the customer balance. Errors pass through `wrapController` to shared middleware.
